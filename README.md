@@ -1,0 +1,76 @@
+<p align="center"><img src="docs/images/banner.svg" width="100%" alt="Rusty Clock: Track time with alarms, timers and a stopwatch"></p>
+<h1 align="center"><img src="docs/images/icon.svg" width="40" height="40" align="middle" alt=""> Rusty Clock</h1>
+<p align="center"><a href="#windows-downloads">Install</a> &middot; <a href="#use-clock">Use Clock</a> &middot; <a href="#keyboard-shortcuts">Shortcuts</a> &middot; <a href="#timekeeping-and-privacy">Privacy</a> &middot; <a href="#build-from-source">Build</a> &middot; <a href="https://github.com/rusty-win-tools/Clock/blob/main/docs/images/icon.ico?raw=true">Windows icon</a></p>
+
+An offline Windows clock with a live dial, world times, alarms, independent countdowns and a lap stopwatch.
+
+## Windows downloads
+
+Sign in to GitHub with access to this repository. Check **Settings > System > About > System type** if you're unsure which file to use.
+
+| Your PC | Installer | Portable |
+| --- | --- | --- |
+| Intel or AMD (x64) | [Install x64](https://github.com/rusty-win-tools/Clock/releases/latest/download/Clock-windows-x64.msi) | [x64 ZIP](https://github.com/rusty-win-tools/Clock/releases/latest/download/Clock-windows-x64.zip) |
+| Windows on Arm (ARM64) | [Install ARM64](https://github.com/rusty-win-tools/Clock/releases/latest/download/Clock-windows-arm64.msi) | [ARM64 ZIP](https://github.com/rusty-win-tools/Clock/releases/latest/download/Clock-windows-arm64.zip) |
+
+- **Installer:** Close the app before updating. Run the MSI, then open **Rusty Clock** from Start. It installs for your account only. Uninstall in **Settings > Apps** without removing your data or portable copies.
+- **Portable:** Extract the ZIP to a folder and run `Clock.exe`. No setup is required.
+
+The [latest release](https://github.com/rusty-win-tools/Clock/releases/latest) includes standalone executables and checksums.
+To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt`.
+
+Use Windows 10 or 11 with a working graphics driver. No administrator account or sign-in is needed.
+
+**Keep Clock open and Windows awake for alerts.** Minimizing is fine. Closing Clock stops the scheduler; it cannot wake a sleeping PC or notify you while closed. This is not a guaranteed or safety-critical alarm.
+
+## Use Clock
+
+- **World clock** — select **+ Zone** and search by IANA region or city, such as `New York` or `Asia`. Use **Main** to change the dial. The comparison slider previews other hours on the cards without changing the main clock, alarms or Windows time. **Now** resets the preview.
+- **Alarms** — add a label, time and zone. Choose once, a preset or individual weekdays. Review the next local occurrence before saving. Turn an alarm off or edit it to clear its pending alert. Removing a world clock does not remove alarms in that zone.
+- **Timers** — click a preset to start immediately or add a labeled countdown from one second to `99:59:59`. Pause, resume, reset and restart timers independently. Editing a timer resets it.
+- **Stopwatch** — start, pause and record laps. The newest split appears first with its total elapsed time. **Copy laps** puts tab-separated results on the Windows clipboard. Reset clears all laps after confirmation.
+- **Mini** — choose a world clock, timer or stopwatch in the smaller window. Enable **Keep Mini on top** in Settings if desired.
+- **Settings** — choose 12/24-hour display, seconds and snooze length. Due items appear in the app with **Dismiss** and **Snooze**. Windows sound, taskbar flashing and restoring the minimized window are separate opt-ins, off by default. A sound plays once per due group, subject to the Windows sound scheme, audio device and volume.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+1` through `Ctrl+5` | World clock, alarms, timers, stopwatch, settings |
+| `Ctrl+N` / `Ctrl+Enter` | Add a clock, alarm or timer / save an alarm or timer |
+| `Space` / `L` / `R` | Start or pause / lap / confirm reset in the full stopwatch view |
+| `Ctrl+M` / `Esc` | Toggle Mini / return to full view from Mini |
+| `Ctrl+B` | Toggle the sidebar |
+
+## Timekeeping and privacy
+
+Clock uses Windows time and local-zone rules. Named zones use bundled IANA data; update the app for rule changes. Alarms skip nonexistent times during a forward clock change and use the first occurrence of a repeated time. Each recurring alarm keeps one outstanding alert.
+
+While running, elapsed clocks use a monotonic time source rather than rendered frames. Across restarts, stored timestamps account for time away: running timers and the stopwatch continue, paused values stay fixed. Changing the system clock while the app is closed can affect elapsed time. On reopening, past deadlines appear as **missed** without replaying sounds. Use the header to review or clear missed and snoozed items.
+
+Clock makes no network requests, installs no service and does not run at sign-in. Settings, zones, alarms, timers and laps are saved locally, unencrypted, under `%LOCALAPPDATA%\Rusty\Clock`. Back up `clock.json` with the app closed. If it cannot be read, fix the file or move it aside and retry. A failed save can be retried before closing. Limits: 32 saved zones, 64 alarms, 64 timers and 1,000 laps.
+
+## Build from source
+
+Use PowerShell 7, stable Rust for MSVC, Visual Studio Build Tools with C++ and the Windows SDK. Install the matching Rust targets and MSVC libraries for each architecture. Fetching Cargo dependencies for the first build requires network access.
+
+```powershell
+cargo test --locked
+.\release.ps1 -Architecture x64
+.\release.ps1 -Architecture arm64
+```
+
+The script checks formatting, tests and linting and writes a static-CRT executable and portable ZIP under `dist`. Run cross-compiled tests on the target architecture. Unit tests use synthetic clocks; they do not change Windows time or play alerts.
+
+### Build the Windows installer
+
+From the repository root in PowerShell 7.3 or later, with the .NET 8 SDK or newer:
+
+```powershell
+.\release.ps1 -Architecture x64
+.\installer\build.ps1 -Architecture x64
+```
+
+Use `arm64` in both commands for Windows on Arm. The installer script restores WiX 5.0.2
+in a temporary folder and checks the packaged executable against the ZIP before writing
+the MSI to `dist`.
