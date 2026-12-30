@@ -50,6 +50,16 @@ While running, elapsed clocks use a monotonic time source rather than rendered f
 
 Clock makes no network requests, installs no service and does not run at sign-in. Settings, zones, alarms, timers and laps are saved locally, unencrypted, under `%LOCALAPPDATA%\Rusty\Clock`. Back up `clock.json` with the app closed. If it cannot be read, fix the file or move it aside and retry. A failed save can be retried before closing. Limits: 32 saved zones, 64 alarms, 64 timers and 1,000 laps.
 
+## Worksets and offline guide
+
+Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,
+saved worksets and the built-in guide. Press Enter to open the first matching page.
+Choose **Build**, add pages in the order you use them, rearrange the steps and
+save a named workset. Reopen it under **Saved** and choose a step to go there.
+Press **Ctrl+Alt+J** again to pick up at the next step. A step changes the view;
+it never automatically runs a command. Up to 24 worksets are stored locally in
+`worksets.txt` alongside appearance settings.
+
 ## Build from source
 
 Use PowerShell 7, stable Rust for MSVC, Visual Studio Build Tools with C++ and the Windows SDK. Install the matching Rust targets and MSVC libraries for each architecture. Fetching Cargo dependencies for the first build requires network access.
