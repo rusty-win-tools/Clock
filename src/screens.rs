@@ -182,66 +182,60 @@ impl Screens {
                 1
             };
             for row in zones.chunks(across) {
-                ui.columns(across, |columns| {
+                let primary = state.primary;
+                let frame = |i: usize| {
+                    let color = if row.get(i) == Some(&primary) {
+                        t.accent
+                    } else {
+                        t.line
+                    };
+                    pulse_ui::card(t).stroke(Stroke::new(1_f32, color))
+                };
+                pulse_ui::framed_row(ui, across, frame, |columns| {
                     for (&zone, ui) in row.iter().zip(columns.iter_mut()) {
                         ui.push_id(zone.name(), |ui| {
                             let selected = zone == state.primary;
-                            let mut frame = pulse_ui::card(t);
-                            if selected {
-                                frame = frame.stroke(Stroke::new(1_f32, t.accent));
-                            }
-                            frame.show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.spacing_mut().item_spacing.y = 4.;
-                                ui.horizontal(|ui| {
-                                    let room = (ui.available_width() - 112.).max(75.);
-                                    ui.add_sized(
-                                        [room, 28.],
-                                        Label::new(section(zone.city()))
-                                            .halign(Align::Min)
-                                            .truncate(),
+                            ui.spacing_mut().item_spacing.y = 4.;
+                            ui.horizontal(|ui| {
+                                let room = (ui.available_width() - 112.).max(75.);
+                                ui.add_sized(
+                                    [room, 28.],
+                                    Label::new(section(zone.city()))
+                                        .halign(Align::Min)
+                                        .truncate(),
+                                )
+                                .on_hover_text(zone.name());
+                                if ui
+                                    .selectable_label(selected, "Main")
+                                    .on_hover_text("Show on the main dial")
+                                    .clicked()
+                                {
+                                    state.primary = zone;
+                                }
+                                if let Zone::Named(tz) = zone
+                                    && glyph_button(
+                                        ui,
+                                        "\u{e711}",
+                                        "Remove this clock (alarms are kept)",
                                     )
-                                    .on_hover_text(zone.name());
-                                    if ui
-                                        .selectable_label(selected, "Main")
-                                        .on_hover_text("Show on the main dial")
-                                        .clicked()
-                                    {
-                                        state.primary = zone;
-                                    }
-                                    if let Zone::Named(tz) = zone
-                                        && glyph_button(
-                                            ui,
-                                            "\u{e711}",
-                                            "Remove this clock (alarms are kept)",
-                                        )
-                                        .clicked()
-                                    {
-                                        state.remove_zone(tz);
-                                    }
-                                });
-                                let when = zone.at(preview);
-                                let color = if self.shift == 0 { t.ink } else { t.series[2] };
-                                display::digits(
-                                    ui,
-                                    &display::time(when, state.settings),
-                                    32.,
-                                    color,
-                                );
-                                let line = format!(
-                                    "{} • {}",
-                                    when.format("%a %d %b"),
-                                    zone.offset(preview)
-                                );
-                                ui.add(Label::new(small(t, &line)).truncate())
-                                    .on_hover_text(line);
-                                let difference = if zone == Zone::Local {
-                                    "Windows • reference time".into()
-                                } else {
-                                    format!("{} vs local", zone.difference(Zone::Local, preview))
-                                };
-                                ui.add(Label::new(small(t, difference)).truncate());
+                                    .clicked()
+                                {
+                                    state.remove_zone(tz);
+                                }
                             });
+                            let when = zone.at(preview);
+                            let color = if self.shift == 0 { t.ink } else { t.series[2] };
+                            display::digits(ui, &display::time(when, state.settings), 32., color);
+                            let line =
+                                format!("{} • {}", when.format("%a %d %b"), zone.offset(preview));
+                            ui.add(Label::new(small(t, &line)).truncate())
+                                .on_hover_text(line);
+                            let difference = if zone == Zone::Local {
+                                "Windows • reference time".into()
+                            } else {
+                                format!("{} vs local", zone.difference(Zone::Local, preview))
+                            };
+                            ui.add(Label::new(small(t, difference)).truncate());
                         });
                     }
                 });

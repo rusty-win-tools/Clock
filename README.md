@@ -6,7 +6,7 @@ An offline Windows clock with a live dial, world times, alarms, independent coun
 
 ## Windows downloads
 
-Sign in to GitHub with access to this repository. Check **Settings > System > About > System type** if you're unsure which file to use.
+Choose the download that matches **Settings > System > About > System type**. No GitHub account is required.
 
 | Your PC | Installer | Portable |
 | --- | --- | --- |
@@ -17,7 +17,9 @@ Sign in to GitHub with access to this repository. Check **Settings > System > Ab
 - **Portable:** Extract the ZIP to a folder and run `Clock.exe`. No setup is required.
 
 The [latest release](https://github.com/rusty-win-tools/Clock/releases/latest) includes standalone executables and checksums.
-To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt`.
+To verify an MSI, ZIP or EXE, open PowerShell in your download folder and run
+`Get-FileHash .\Clock-windows-x64.msi -Algorithm SHA256`, replacing the filename with yours.
+Compare the hash with the entry for that filename in `SHA256SUMS.txt` from the same release.
 
 Use Windows 10 or 11 with a working graphics driver. No administrator account or sign-in is needed.
 
@@ -49,6 +51,16 @@ Clock uses Windows time and local-zone rules. Named zones use bundled IANA data;
 While running, elapsed clocks use a monotonic time source rather than rendered frames. Across restarts, stored timestamps account for time away: running timers and the stopwatch continue, paused values stay fixed. Changing the system clock while the app is closed can affect elapsed time. On reopening, past deadlines appear as **missed** without replaying sounds. Use the header to review or clear missed and snoozed items.
 
 Clock makes no network requests, installs no service and does not run at sign-in. Settings, zones, alarms, timers and laps are saved locally, unencrypted, under `%LOCALAPPDATA%\Rusty\Clock`. Back up `clock.json` with the app closed. If it cannot be read, fix the file or move it aside and retry. A failed save can be retried before closing. Limits: 32 saved zones, 64 alarms, 64 timers and 1,000 laps.
+
+## Worksets and offline guide
+
+Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,
+saved worksets and the built-in guide. Press Enter to open the first matching page.
+Choose **Build**, add pages in the order you use them, rearrange the steps and
+save a named workset. Reopen it under **Saved** and choose a step to go there.
+Press **Ctrl+Alt+J** again to pick up at the next step. A step changes the view;
+it never automatically runs a command. Up to 24 worksets are stored locally in
+`worksets.txt` alongside appearance settings.
 
 ## Build from source
 
