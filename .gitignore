@@ -2,3 +2,5 @@
 /dist
 /ui/target
 /ui/Cargo.lock
+/winui/bin
+/winui/obj

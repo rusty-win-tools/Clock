@@ -2,14 +2,17 @@ pub use eframe::{self, egui};
 use egui::*;
 mod mark;
 pub mod native;
+#[path = r"..\..\src\store.rs"]
+mod store;
 mod tokens;
 mod worksets;
 use std::{
-    fs, io,
-    path::{Path, PathBuf},
+    fs,
+    path::PathBuf,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
+pub use store::save;
 pub use tokens::*;
 
 /// Single-slot delivery for snapshots. A minimized window never queues stale frames.
@@ -36,12 +39,6 @@ impl<T> Latest<T> {
     pub fn take(&self) -> Option<T> {
         self.value.lock().unwrap().take()
     }
-}
-
-pub fn save(path: &Path, bytes: impl AsRef<[u8]>) -> io::Result<()> {
-    let tmp = path.with_added_extension("pending");
-    fs::write(&tmp, bytes)?;
-    fs::rename(tmp, path)
 }
 
 pub fn run<A: eframe::App + 'static>(

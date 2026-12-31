@@ -27,7 +27,7 @@ Use Windows 10 or 11 with a working graphics driver. No administrator account or
 
 ## Use Clock
 
-- **World clock** — select **+ Zone** and search by IANA region or city, such as `New York` or `Asia`. Use **Main** to change the dial. The comparison slider previews other hours on the cards without changing the main clock, alarms or Windows time. **Now** resets the preview.
+- **World clock** — select **+ Zone** (**Add city** in the preview) and search by IANA region or city, such as `New York` or `Asia`. Use **Main** or the city menu's **Show on main clock** to change the dial. The comparison slider previews other hours on the cards without changing the main clock, alarms or Windows time. **Now** resets the preview.
 - **Alarms** — add a label, time and zone. Choose once, a preset or individual weekdays. Review the next local occurrence before saving. Turn an alarm off or edit it to clear its pending alert. Removing a world clock does not remove alarms in that zone.
 - **Timers** — click a preset to start immediately or add a labeled countdown from one second to `99:59:59`. Pause, resume, reset and restart timers independently. Editing a timer resets it.
 - **Stopwatch** — start, pause and record laps. The newest split appears first with its total elapsed time. **Copy laps** puts tab-separated results on the Windows clipboard. Reset clears all laps after confirmation.
@@ -61,6 +61,19 @@ save a named workset. Reopen it under **Saved** and choose a step to go there.
 Press **Ctrl+Alt+J** again to pick up at the next step. A step changes the view;
 it never automatically runs a command. Up to 24 worksets are stored locally in
 `worksets.txt` alongside appearance settings.
+
+## WinUI 3 preview
+
+The optional Windows interface uses C# and WinUI 3 for the window, controls and dialogs. A private Rust process handles time zones, scheduling, stopwatch state, Worksets and file storage. It exits when the window closes. The preview uses `%LOCALAPPDATA%\Rusty\Clock.WinUI`, not the regular Clock profile.
+
+With the .NET 10 SDK, Windows App Runtime 2, Rust on PATH and the MSVC tools below, build from the repo root:
+
+```powershell
+dotnet build .\winui\RustyClock.csproj -c Release -r win-x64
+cargo test --locked --no-default-features --features winui
+```
+
+Open `RustyClock.exe` in the reported build directory. Keep its `clock-engine.exe` and other output files together. Use `win-arm64` with the matching ARM64 toolchain for Windows on Arm. The regular release script still builds the existing interface.
 
 ## Build from source
 

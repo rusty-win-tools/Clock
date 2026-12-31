@@ -3,12 +3,28 @@ name = "clock"
 version = "1.0.0"
 edition = "2024"
 publish = false
+default-run = "clock"
 
 [package.metadata.rusty]
 app = "Clock"
 
+[features]
+default = ["classic"]
+classic = ["dep:pulse_ui"]
+winui = []
+
+[[bin]]
+name = "clock"
+path = "src/main.rs"
+required-features = ["classic"]
+
+[[bin]]
+name = "clock-engine"
+path = "src/engine.rs"
+required-features = ["winui"]
+
 [dependencies]
-pulse_ui = { path = "ui" }
+pulse_ui = { path = "ui", optional = true }
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = { version = "0.10", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
