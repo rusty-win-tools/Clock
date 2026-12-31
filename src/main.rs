@@ -3,11 +3,9 @@
 mod compact;
 mod display;
 mod editor;
-mod model;
-mod runtime;
 mod screens;
-mod zone;
 
+use clock::{model, runtime, zone};
 use compact::Compact;
 use model::{Alert, Now, Phase, Settings, State, Status};
 use pulse_ui::{Palette, Shell, card, eframe, egui::*, primary, section, small};
@@ -20,7 +18,8 @@ fn main() {
     pulse_ui::run("Clock", |cc, shell| {
         let hwnd = pulse_ui::native::window(cc);
         let path = shell.dir.join("clock.json");
-        let runtime = Runtime::start(&cc.egui_ctx, path.clone(), hwnd);
+        let ctx = cc.egui_ctx.clone();
+        let runtime = Runtime::start(path.clone(), hwnd, move || ctx.request_repaint());
         App {
             shell,
             hwnd,
@@ -350,7 +349,10 @@ impl eframe::App for App {
                     retry = primary(ui, t, "Retry").clicked();
                 });
                 if retry {
-                    self.runtime = Runtime::start(ctx, self.path.clone(), self.hwnd);
+                    let repaint = ctx.clone();
+                    self.runtime = Runtime::start(self.path.clone(), self.hwnd, move || {
+                        repaint.request_repaint()
+                    });
                     ctx.request_repaint();
                 }
                 self.shell.finish(ctx);

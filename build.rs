@@ -1,4 +1,7 @@
 fn main() {
+    if !cfg!(feature = "classic") {
+        return;
+    }
     println!("cargo:rerun-if-changed=docs\\images\\icon.ico");
     println!("cargo:rerun-if-changed=build.rs");
     let name = "Clock";

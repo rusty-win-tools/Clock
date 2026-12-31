@@ -1,6 +1,5 @@
 use crate::model::{Engine, Now, Sample, Settings, State, Status};
 use chrono::Utc;
-use pulse_ui::egui::Context;
 use std::{
     fs::File,
     io::{self, Read},
@@ -55,7 +54,7 @@ fn persist(path: &Path, state: &State) -> Result<(), String> {
     if data.len() as u64 > LIMIT {
         return Err("Saved data exceeds 256 KiB.".into());
     }
-    pulse_ui::save(path, data).map_err(|e| e.to_string())
+    crate::store::save(path, data).map_err(|e| e.to_string())
 }
 
 fn signal(hwnd: isize, settings: Settings) -> Result<(), String> {
@@ -118,7 +117,11 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    pub fn start(ctx: &Context, path: PathBuf, hwnd: isize) -> Result<Self, String> {
+    pub fn start(
+        path: PathBuf,
+        hwnd: isize,
+        repaint: impl Fn() + Send + 'static,
+    ) -> Result<Self, String> {
         let state = load(&path)?;
         let origin = Instant::now();
         let (engine, update) = Engine::start(state, sample(origin));
@@ -134,13 +137,14 @@ impl Runtime {
         let stop = closed.clone();
         let data = session.clone();
         let (wake, events) = mpsc::sync_channel(1);
-        let ctx = ctx.clone();
         let worker = thread::Builder::new()
             .name("Clock scheduler".into())
             .spawn(move || {
                 // The native event loop may suspend rendering while minimized. This worker
                 // advances the same state as the UI, and sleeps indefinitely when idle.
-                while !stop.load(Ordering::Acquire) {
+                loop {
+                    // Drain any last edits when a front end closes its connection.
+                    let closing = stop.load(Ordering::Acquire);
                     let (wait, notify, snapshot, changed) = {
                         let mut session = data.lock().unwrap();
                         let (now, changed) = session.step(sample(origin));
@@ -173,8 +177,9 @@ impl Runtime {
                         data.lock().unwrap().alert_error = Some(error);
                     }
                     if changed || notify.is_some() {
-                        ctx.request_repaint();
+                        repaint();
                     }
+                    let saved = snapshot.is_some();
                     if let Some(snapshot) = snapshot {
                         let result = persist(&path, &snapshot);
                         {
@@ -185,7 +190,12 @@ impl Runtime {
                                 session.dirty = true;
                             }
                         }
-                        ctx.request_repaint();
+                        repaint();
+                    }
+                    if closing {
+                        break;
+                    }
+                    if saved {
                         continue;
                     }
                     match wait {

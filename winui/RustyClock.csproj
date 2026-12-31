@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\docs\images\icon.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <RustTarget Condition="'$(RuntimeIdentifier)' == 'win-x64'">x86_64-pc-windows-msvc</RustTarget>
+    <RustTarget Condition="'$(RuntimeIdentifier)' == 'win-arm64'">aarch64-pc-windows-msvc</RustTarget>
+    <RustOutput>$(MSBuildProjectDirectory)\..\target\winui</RustOutput>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.1.3" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
+    <Content Include="..\docs\images\icon.ico" Link="Clock.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\store\Assets\Square44x44Logo.png" Link="Clock.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(RustOutput)\$(RustTarget)\release\clock-engine.exe"
+             Link="clock-engine.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <UpToDateCheckInput Include="..\Cargo.toml;..\Cargo.lock;..\src\**\*.rs;..\README.md" />
+  </ItemGroup>
+  <Target Name="BuildRustClock" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(RustTarget)' == ''" Text="Build Rusty Clock for win-x64 or win-arm64." />
+    <Exec WorkingDirectory=".." Command="cargo build --locked --release --no-default-features --features winui --bin clock-engine --target $(RustTarget) --target-dir &quot;$(RustOutput)&quot;" />
+  </Target>
+</Project>
