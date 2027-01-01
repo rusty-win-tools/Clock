@@ -84,17 +84,21 @@
                 <NavigationViewItem Content="Settings" Tag="4">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="HostUpdates" Content="App updates" SelectsOnInvoked="False">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE895;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Name="ThemeItem" Content="App theme" SelectsOnInvoked="False">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE790;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
-            <Grid x:Name="PageBody" Margin="20,0,12,16" RowDefinitions="Auto,*">
+            <Grid x:Name="PageBody" Margin="20,0,12,16" RowDefinitions="Auto,Auto,*">
                 <InfoBar x:Name="Notice" Severity="Error" Margin="0,0,0,12" IsOpen="False">
                     <InfoBar.ActionButton>
                         <Button x:Name="RetryButton" Content="Retry" Click="Retry" />
                     </InfoBar.ActionButton>
                 </InfoBar>
-                <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                <InfoBar Grid.Row="1" x:Name="UpdateBanner" Visibility="Collapsed" IsClosable="True" Margin="0,0,0,12" />
+                <ScrollViewer x:Name="Scroller" Grid.Row="2" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,4">
                     <Grid>
                         <StackPanel x:Name="World" Spacing="12">

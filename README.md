@@ -55,7 +55,14 @@ Clock uses Windows time and local-zone rules. Named zones use bundled IANA data;
 
 While running, elapsed clocks use a monotonic time source rather than rendered frames. Across restarts, stored timestamps account for time away: running timers and the stopwatch continue, paused values stay fixed. Changing the system clock while the app is closed can affect elapsed time. On reopening, past deadlines appear as **missed** without replaying sounds. Use the header to review or clear missed and snoozed items.
 
-Clock makes no network requests, installs no service and does not run at sign-in. Settings, zones, alarms, timers and laps are saved locally, unencrypted, under `%LOCALAPPDATA%\Rusty\Clock.WinUI`. Back up `clock.json` with the app closed. If it cannot be read, fix the file or move it aside and retry. A failed save can be retried before closing. Limits: 32 saved zones, 64 alarms, 64 timers and 1,000 laps.
+Except for optional app update checks, Clock makes no network requests, installs no service and does not run at sign-in. Settings, zones, alarms, timers and laps are saved locally, unencrypted, under `%LOCALAPPDATA%\Rusty\Clock.WinUI`. Back up `clock.json` with the app closed. If it cannot be read, fix the file or move it aside and retry. A failed save can be retried before closing. Limits: 32 saved zones, 64 alarms, 64 timers and 1,000 laps.
+
+## App updates
+
+**App updates > Check for updates** compares this copy with the latest stable release on GitHub.
+Turn on **Check automatically** for daily checks while the app is open and an in-app notice for each new version.
+Checks are optional and off by default. They request only this app's public release address, never upload
+your files or install anything. Check preferences and results are saved locally.
 
 ## Worksets and offline guide
 

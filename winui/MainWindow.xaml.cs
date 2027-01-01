@@ -13,6 +13,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherTimer smooth = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly WorksetsDialog worksets = new();
     private readonly WindowAppearance windowAppearance;
+    private readonly Rusty.Updates.AppUpdates appUpdates;
     private readonly HashSet<uint> announced = [];
     private readonly NavigationViewItem[] pages;
     private readonly FrameworkElement[] panels;
@@ -26,6 +27,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        appUpdates = new(this, HostUpdates, UpdateBanner);
         windowAppearance = new(Root, Nav, request =>
             (client ?? throw new ClockException("Connect to Clock first.")).ReadAsync<WindowPreferences>(request),
             message => Report(message));
@@ -224,6 +226,7 @@ public sealed partial class MainWindow : Window
         if (args.InvokedItemContainer is not NavigationViewItem item || dialog != null) return;
         int index = Array.IndexOf(pages, item);
         if (index >= 0) GoTo(index);
+        else if (item == HostUpdates) appUpdates.Show();
         else if (item == ThemeItem) windowAppearance.ShowMenu(item);
         else if (item.Tag as string == "desk") await ShowWorksetsAsync();
     }
