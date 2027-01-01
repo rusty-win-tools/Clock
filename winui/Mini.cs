@@ -20,8 +20,9 @@ public sealed partial class MainWindow
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         double scale = Root.XamlRoot.RasterizationScale;
         bool enter = !IsMini;
-        PaneButton.Visibility = Nav.Visibility = ShowIf(!enter);
+        Nav.Visibility = ShowIf(!enter);
         Mini.Visibility = ShowIf(enter);
+        FitHeader();
         window.IsAlwaysOnTop = enter && view.Settings.AlwaysOnTop;
         if (enter)
         {
@@ -70,12 +71,13 @@ public sealed partial class MainWindow
         bool watch = MiniKey == "watch";
         var timer = view.Timers.FirstOrDefault(t => $"timer:{t.Id}" == MiniKey);
         MiniLap.Visibility = ShowIf(watch);
-        MiniLap.IsEnabled = view.Running;
+        MiniLap.IsEnabled = view.Running && view.Laps.Length < LapLimit;
         MiniAction.Visibility = ShowIf(watch || timer != null);
+        MiniRemaining.Visibility = ShowIf(timer != null);
         if (watch)
         {
             DrawElapsed();
-            MiniDetail.Text = $"Lap {view.Laps.Length + 1}";
+            MiniDetail.Text = view.Laps.Length < LapLimit ? $"Lap {view.Laps.Length + 1}" : "1,000 laps";
             MiniAction.Content = WatchButton(view);
         }
         else if (timer != null)
@@ -83,8 +85,9 @@ public sealed partial class MainWindow
             MiniTime.Text = timer.Time;
             MiniDetail.Text = timer.Detail;
             MiniAction.Content = timer.Button;
+            MiniRemaining.Value = timer.Remaining / (timer.Seconds * 1000d);
         }
-        else if (view.Zones.FirstOrDefault(z => z.Id == MiniKey) is City zone)
+        else if ((view.Primary.Id == MiniKey ? view.Primary : view.Zones.FirstOrDefault(z => z.Id == MiniKey)) is City zone)
         {
             MiniTime.Text = zone.Time;
             MiniDetail.Text = $"{zone.Day}  ·  {zone.Offset}";

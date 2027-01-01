@@ -31,9 +31,13 @@ public sealed partial class MainWindow : Window
             message => Report(message));
         pages = [.. Nav.MenuItems.OfType<NavigationViewItem>(), (NavigationViewItem)Nav.FooterMenuItems[1]];
         panels = [World, Alarms, Timers, Watch, Preferences];
+        for (int i = 0; i < pages.Length; i++)
+            ToolTipService.SetToolTip(pages[i], $"{pages[i].Content} (Ctrl+{i + 1})");
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragRegion);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Clock.ico"));
+        Root.ActualThemeChanged += (_, _) => ThemeCaption();
+        Nav.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty, (_, _) => FitHeader());
         AppWindow.Closing += OnClosing;
         tick.Tick += async (_, _) => await RefreshAsync();
         smooth.Tick += (_, _) => DrawElapsed();
@@ -46,10 +50,12 @@ public sealed partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Root.Loaded -= OnLoaded;
+        ThemeCaption();
+        FitHeader();
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var scale = Root.XamlRoot.RasterizationScale;
-        var width = Math.Min((int)(1120 * scale), area.Width - 32);
-        var height = Math.Min((int)(758 * scale), area.Height - 32);
+        var width = Math.Min((int)(1180 * scale), area.Width - 32);
+        var height = Math.Min((int)(790 * scale), area.Height - 32);
         AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - width) / 2,
             area.Y + (area.Height - height) / 2, width, height));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
@@ -182,11 +188,11 @@ public sealed partial class MainWindow : Window
             {
                 case 0: DrawWorld(view); break;
                 case 1:
-                    if (previous == null || !previous.Alarms.SequenceEqual(view.Alarms)) DrawAlarms(view);
+                    if (previous == null || !previous.Alarms.SequenceEqual(view.Alarms)) DrawAlarms(view, previous);
                     break;
                 case 2: DrawTimers(view, previous); break;
                 case 3: DrawWatch(view, previous); break;
-                case 4: DrawSettings(view.Settings); break;
+                case 4: DrawSettings(view); break;
             }
             if (view.Running && (IsMini ? MiniKey == "watch" : page == 3))
                 smooth.Start();
@@ -207,6 +213,8 @@ public sealed partial class MainWindow : Window
         NewButton.Visibility = ShowIf(index <= 2);
         NewLabel.Text = index switch { 0 => "Add city", 1 => "Add alarm", _ => "Add timer" };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(NewButton, NewLabel.Text);
+        ToolTipService.SetToolTip(NewButton, $"{NewLabel.Text} (Ctrl+N)");
+        ActionViewport.ChangeView(0, null, null, true);
         Scroller.ChangeView(null, 0, null, true);
         Render(null);
     }
@@ -288,15 +296,62 @@ public sealed partial class MainWindow : Window
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (IsMini || Nav == null) return;
-        bool compact = e.NewSize.Width < 935;
+        bool compact = e.NewSize.Width < 960;
         if (compact != narrow)
         {
             narrow = compact;
             windowAppearance.Fit(compact);
-            PageBody.Margin = compact ? new(18, 16, 18, 0) : new(28, 20, 28, 0);
+            PageBody.Margin = compact ? new(12, 0, 4, 12) : new(20, 0, 12, 16);
         }
-        Hero.Height = e.NewSize.Height < 665 ? 192 : 238;
-        DialBox.Width = Hero.Height - 42;
+        DialBox.Width = e.NewSize.Height < 640 ? 136 : 166;
+        LapList.MaxHeight = Math.Max(210, e.NewSize.Height - 228);
+        FitHeader();
+    }
+
+    private void ThemeCaption()
+    {
+        var bar = AppWindow.TitleBar;
+        bar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+        bar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+        bar.ButtonForegroundColor = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast
+            ? null : Root.ActualTheme == ElementTheme.Dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+    }
+
+    private void ActionsResized(object sender, SizeChangedEventArgs e) => FitHeader();
+
+    private void FitHeader()
+    {
+        if (Nav == null) return;
+        bool expanded = Nav.IsPaneOpen;
+        BrandArea.Visibility = PageTitle.Visibility = ActionViewport.Visibility = ShowIf(!IsMini);
+        MiniTitle.Visibility = ShowIf(IsMini);
+        DragRegion.MinHeight = IsMini ? 40 : 58;
+        if (IsMini) return;
+        BrandArea.Width = expanded ? Nav.OpenPaneLength : Nav.CompactPaneLength;
+        BrandName.Visibility = BrandChevron.Visibility = ShowIf(expanded);
+        double inset = narrow ? 12 : 20;
+        PageTitle.Margin = new(inset, 0, 12, 0);
+        double available = Math.Max(0, Root.ActualWidth - BrandArea.Width);
+        bool below = HeaderActions.ActualWidth > 0 && HeaderActions.ActualWidth + 380 > available;
+        Grid.SetRow(ActionViewport, below ? 1 : 0);
+        Grid.SetColumn(ActionViewport, below ? 1 : 2);
+        Grid.SetColumnSpan(ActionViewport, below ? 3 : 1);
+        ActionViewport.Margin = below ? new(inset, 0, 12, 10) : new(0, 0, 12, 0);
+        ActionViewport.MaxWidth = Math.Max(0, available - (below ? 32 : 156));
+    }
+
+    private void PairResized(object sender, SizeChangedEventArgs e)
+    {
+        var pair = (Grid)sender;
+        bool stack = e.NewSize.Width < 830;
+        var first = (FrameworkElement)pair.Children[0];
+        var second = (FrameworkElement)pair.Children[1];
+        if (stack == (Grid.GetRow(second) == 1)) return;
+        Grid.SetColumnSpan(first, stack ? 2 : 1);
+        Grid.SetColumnSpan(second, stack ? 2 : 1);
+        Grid.SetColumn(second, stack ? 0 : 1);
+        Grid.SetRow(second, stack ? 1 : 0);
+        pair.RowSpacing = stack ? 12 : 0;
     }
 
     private async void TogglePane(object sender, RoutedEventArgs e) => await windowAppearance.TogglePaneAsync();
@@ -329,7 +384,10 @@ public sealed partial class MainWindow : Window
         Add(VirtualKey.M, ctrl, SwitchMini);
         Add(VirtualKey.Escape, VirtualKeyModifiers.None, SwitchMini);
         Add(VirtualKey.Space, VirtualKeyModifiers.None, async () => await EditAsync(new { op = "toggle_watch" }));
-        Add(VirtualKey.L, VirtualKeyModifiers.None, async () => await EditAsync(new { op = "lap" }));
+        Add(VirtualKey.L, VirtualKeyModifiers.None, async () =>
+        {
+            if (LapButton.IsEnabled) await EditAsync(new { op = "lap" });
+        });
         Add(VirtualKey.R, VirtualKeyModifiers.None, async () => await ResetWatchAsync());
     }
 
