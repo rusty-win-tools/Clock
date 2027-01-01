@@ -331,7 +331,7 @@ fn run() -> Result<(), String> {
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let lock = File::create(dir.join("session.lock")).map_err(|e| e.to_string())?;
     lock.try_lock()
-        .map_err(|_| "Rusty Clock Preview is already open.")?;
+        .map_err(|_| "Rusty Clock is already open.")?;
     let file = dir.join("clock.json");
     let first = !file.try_exists().map_err(|e| e.to_string())?;
     let runtime = Runtime::start(file, hwnd, || {})?;

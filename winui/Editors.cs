@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -55,6 +56,7 @@ public sealed partial class MainWindow
                 {
                     error.Message = failure.Message;
                     error.IsOpen = true;
+                    error.StartBringIntoView();
                 }
             }
             finally { saving = false; }
@@ -88,9 +90,12 @@ public sealed partial class MainWindow
         var saved = view.Zones.Select(z => z.Id).ToHashSet();
         var available = all.Where(id => !saved.Contains(id)).OrderBy(ZoneLabel).ToArray();
         var editor = Editor("Add city", "Add city");
-        var search = new TextBox { PlaceholderText = "Search by city or region", MaxLength = 80 };
-        var list = new ListView { Height = 252, SelectionMode = ListViewSelectionMode.Single };
-        var hint = Caption("");
+        var search = new TextBox { Header = "City or region", PlaceholderText = "New York or Asia", MaxLength = 80 };
+        var list = new ListView { SelectionMode = ListViewSelectionMode.Single, ItemContainerStyle = StyleFor("ResultItem") };
+        AutomationProperties.SetName(list, "Available time zones");
+        var empty = RustyUi.Empty("\uE721", "No new time zones found", "Try a different city or region. Saved zones are excluded.");
+        var results = new Grid { Height = Math.Clamp(Root.ActualHeight - 310, 120, 300), Children = { list, empty } };
+        var hint = Hint("");
         string[] choices = [];
         void Filter()
         {
@@ -98,13 +103,16 @@ public sealed partial class MainWindow
             choices = available.Where(id => ZoneLabel(id).Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
             list.ItemsSource = choices.Select(ZoneLabel).ToArray();
             list.SelectedIndex = choices.Length > 0 ? 0 : -1;
-            hint.Text = choices.Length == 0 ? "No new time zones match your search." : $"{choices.Length} available time zones";
+            editor.IsPrimaryButtonEnabled = choices.Length > 0;
+            list.Visibility = ShowIf(choices.Length > 0);
+            empty.Visibility = ShowIf(choices.Length == 0);
+            hint.Text = choices.Length == 1 ? "1 available time zone" : $"{choices.Length} available time zones";
         }
         list.SelectionChanged += (_, _) => editor.IsPrimaryButtonEnabled = list.SelectedIndex >= 0;
         search.TextChanged += (_, _) => Filter();
         Filter();
         editor.Opened += (_, _) => search.Focus(FocusState.Programmatic);
-        var form = new StackPanel { MinWidth = 360, Spacing = 12, Children = { search, list, hint } };
+        var form = new StackPanel { MinWidth = 350, Spacing = 10, Children = { search, hint, results } };
         await EditDialogAsync(editor, form, () => new { op = "add_city", zone = choices[list.SelectedIndex] });
     }
 
@@ -114,23 +122,29 @@ public sealed partial class MainWindow
         var name = NameField(timer?.Label ?? "Timer");
         static NumberBox Part(string header, int value, int max) => new()
         {
-            Header = header, Value = value, Width = 116, Minimum = 0, Maximum = max,
+            Header = header, Value = value, HorizontalAlignment = HorizontalAlignment.Stretch, Minimum = 0, Maximum = max,
             SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact, SmallChange = 1
         };
         int total = timer?.Seconds ?? 300;
         var hours = Part("Hours", total / 3600, 99);
         var minutes = Part("Minutes", total / 60 % 60, 59);
         var seconds = Part("Seconds", total % 60, 59);
-        var fields = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { hours, minutes, seconds } };
+        var fields = RustyUi.Cells((hours, 1), (minutes, 1), (seconds, 1));
         var start = new CheckBox { Content = "Start immediately", IsChecked = timer == null };
-        var form = new StackPanel { Spacing = 14, Children = { name, fields, start } };
-        if (timer != null) form.Children.Add(Caption("Saving resets this timer and clears its alert."));
+        var range = Hint("Use whole numbers for a duration from 1 second to 99:59:59.");
+        var form = new StackPanel { MinWidth = 350, Spacing = 12, Children = { name, fields, range, start } };
+        if (timer != null) form.Children.Add(RustyUi.Inset(Hint("Saving resets this timer and clears its alert.")));
         var parts = new[] { hours, minutes, seconds };
         int DurationSeconds() => (int)hours.Value * 3600 + (int)minutes.Value * 60 + (int)seconds.Value;
-        void Validate() => editor.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(name.Text) &&
-            parts.All(p => double.IsInteger(p.Value)) && DurationSeconds() > 0;
+        void Validate()
+        {
+            bool valid = parts.All(p => double.IsInteger(p.Value)) && DurationSeconds() > 0;
+            editor.IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(name.Text) && valid;
+            range.Visibility = ShowIf(!valid);
+        }
         name.TextChanged += (_, _) => Validate();
         foreach (var box in parts) box.ValueChanged += (_, _) => Validate();
+        Validate();
         editor.Opened += (_, _) => name.SelectAll();
         await EditDialogAsync(editor, form, () => new { op = "timer", id = timer?.Id, label = name.Text,
             seconds = DurationSeconds(), start = start.IsChecked == true });
@@ -142,9 +156,10 @@ public sealed partial class MainWindow
         var editor = Editor(alarm == null ? "Add alarm" : "Edit alarm", "Save");
         var name = NameField(alarm?.Label ?? "Alarm");
         var enabled = new ToggleSwitch { IsOn = alarm == null || alarm.Next != null, VerticalAlignment = VerticalAlignment.Bottom };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(enabled, "Enable alarm");
+        AutomationProperties.SetName(enabled, "Enable alarm");
         var time = new TimePicker
         {
+            Header = "Alarm time",
             ClockIdentifier = view.Settings.Hour24 ? "24HourClock" : "12HourClock",
             Time = new TimeSpan(alarm?.Hour ?? 7, alarm?.Minute ?? 0, 0),
             HorizontalAlignment = HorizontalAlignment.Stretch
@@ -153,17 +168,22 @@ public sealed partial class MainWindow
         var ids = view.Zones.Select(z => z.Id).Append(selected).Distinct().ToArray();
         var zone = new ComboBox { Header = "Time zone", ItemsSource = ids.Select(ZoneLabel).ToArray(),
             SelectedIndex = Array.IndexOf(ids, selected), HorizontalAlignment = HorizontalAlignment.Stretch };
-        var days = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-        var presets = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        var next = Caption("");
-        var fields = new StackPanel { Spacing = 12, Children = { name,
-            Row(time, new Border(), enabled), zone, Label("Repeat"), presets, days, next } };
+        var days = new Grid { ColumnSpacing = 4 };
+        var presets = RustyUi.Toolbar();
+        var schedule = Caption("");
+        schedule.VerticalAlignment = VerticalAlignment.Center;
+        var next = Hint("");
+        var fields = new StackPanel { MinWidth = 362, Spacing = 10, Children =
+        {
+            Between(name, enabled), time, zone, Between(Label("Repeat"), schedule), presets, days, RustyUi.Inset(next)
+        } };
         int mask = alarm?.Days ?? 0;
         int preview = 0;
         string ZoneId() => ids[zone.SelectedIndex];
         async Task PreviewAsync()
         {
             int revision = ++preview;
+            schedule.Text = mask switch { 0 => "Once", 31 => "Weekdays", 96 => "Weekends", 127 => "Daily", _ => "Custom" };
             if (!enabled.IsOn)
             {
                 next.Text = "This alarm is off.";
@@ -187,7 +207,10 @@ public sealed partial class MainWindow
         for (int i = 0; i < dayNames.Length; i++)
         {
             int bit = 1 << i;
-            var day = new ToggleButton { Content = dayNames[i], IsChecked = (mask & bit) != 0, Width = 50, Padding = new(2) };
+            var day = new ToggleButton { Content = dayNames[i], IsChecked = (mask & bit) != 0, Padding = new(2),
+                MinWidth = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+            Grid.SetColumn(day, i);
+            days.ColumnDefinitions.Add(new ColumnDefinition());
             day.Click += async (_, _) =>
             {
                 mask = day.IsChecked == true ? mask | bit : mask & ~bit;

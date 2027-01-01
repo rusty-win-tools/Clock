@@ -1,10 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <RootNamespace>RustyClock</RootNamespace>
+    <AssemblyName>Clock</AssemblyName>
+    <Product>Clock</Product>
+    <Description>Rusty Clock</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Embed compiled XAML in the PRI even for unpackaged, self-contained publishes. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\docs\images\icon.ico</ApplicationIcon>
     <Platforms>x64;ARM64</Platforms>
@@ -19,8 +28,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.1.3" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
-    <Content Include="..\docs\images\icon.ico" Link="Clock.ico" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\store\Assets\Square44x44Logo.png" Link="Clock.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\docs\images\icon.ico" Link="Clock.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\store\Assets\Square44x44Logo.png" Link="Clock.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\LICENSE;..\README.md" Link="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\docs\images\banner.svg;..\docs\images\icon.svg"
+             Link="docs\images\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(RustOutput)\$(RustTarget)\release\clock-engine.exe"
              Link="clock-engine.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <UpToDateCheckInput Include="..\Cargo.toml;..\Cargo.lock;..\src\**\*.rs;..\README.md" />
